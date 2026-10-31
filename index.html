@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google-site-verification" content="yTcR1OdZdV4_lwtam9ZzVlUR2B8SpvnOBQgbgxvI_lE">
+  <title>songlift · Move Spotify playlists to Navidrome, Jellyfin or M3U, without the API</title>
+  <meta name="description" content="Move your Spotify playlists and liked songs to Navidrome, Jellyfin or M3U files using your Spotify data export. No Spotify API, no login, nothing uploaded.">
+  <meta name="keywords" content="spotify to navidrome, spotify to jellyfin, export spotify playlists, spotify playlist m3u, spotify data export, transfer spotify playlists self-hosted, subsonic">
+  <link rel="canonical" href="https://astralunaproject.github.io/songlift/">
+  <meta name="theme-color" content="#0c1416">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="songlift · Spotify playlists to Navidrome, Jellyfin or M3U">
+  <meta property="og:description" content="Uses your Spotify data export instead of the API. 100% in your browser.">
+  <meta property="og:url" content="https://astralunaproject.github.io/songlift/">
+  <meta property="og:image" content="https://astralunaproject.github.io/songlift/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "songlift",
+        "url": "https://astralunaproject.github.io/songlift/",
+        "description": "Moves Spotify playlists to Navidrome, Jellyfin or M3U files from the Spotify data export, processed in the browser.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Overwind", "url": "https://github.com/AstralunaProject" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "Why not use the Spotify API?", "acceptedAnswer": { "@type": "Answer", "text": "Since February 2026 new Spotify developer apps are limited to five users and need a Premium owner, which broke most free transfer tools. The data export works for every account." } },
+          { "@type": "Question", "name": "How do I get my Spotify data export?", "acceptedAnswer": { "@type": "Answer", "text": "On spotify.com open Account, Privacy settings, Download your data, and request Account data. Spotify emails a ZIP, usually within a few days." } },
+          { "@type": "Question", "name": "Is my password sent anywhere?", "acceptedAnswer": { "@type": "Answer", "text": "Only to your own music server, directly from your browser. songlift has no server of its own and stores nothing." } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><img src="icon.svg" alt="" width="28" height="28"> songlift</a>
+    <a class="repo" href="https://github.com/AstralunaProject/songlift">Source on GitHub</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Your Spotify playlists,<br>on your own server.</h1>
+      <p class="lead">Drop your Spotify data export and move playlists and liked songs to Navidrome, Jellyfin or M3U files. No Spotify API, no login, and the export never leaves your browser.</p>
+    </section>
+
+    <section class="step" id="step1">
+      <h2><span>1</span> Your Spotify export</h2>
+      <label id="drop" class="drop">
+        <input id="file" type="file" accept=".zip,.json,application/zip,application/json" multiple>
+        <strong>Drop my_spotify_data.zip here</strong>
+        <span>or Playlist1.json and YourLibrary.json from inside it</span>
+      </label>
+      <p class="or">No export yet? <button id="demo" type="button" class="link">Try it with sample data</button></p>
+      <p id="loadError" class="error" role="alert" hidden></p>
+      <details class="how">
+        <summary>How do I get the export?</summary>
+        <ol>
+          <li>On spotify.com, open <em>Account → Privacy settings</em>.</li>
+          <li>Under <em>Download your data</em>, tick <em>Account data</em> and request it.</li>
+          <li>Confirm the email. A link to the ZIP arrives, usually within a few days.</li>
+        </ol>
+      </details>
+      <div id="picker" hidden>
+        <div class="row">
+          <p id="summary"></p>
+          <button id="toggleAll" type="button" class="link">Select none</button>
+        </div>
+        <ul id="playlists" class="checks"></ul>
+      </div>
+    </section>
+
+    <section class="step" id="step2" hidden>
+      <h2><span>2</span> Where should they go?</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-target="subsonic" aria-selected="true">Navidrome / Subsonic</button>
+        <button type="button" role="tab" data-target="jellyfin" aria-selected="false">Jellyfin</button>
+        <button type="button" role="tab" data-target="folder" aria-selected="false">Music folder (M3U)</button>
+        <button type="button" role="tab" data-target="csv" aria-selected="false">Just a CSV</button>
+      </div>
+
+      <form id="serverForm" class="panel">
+        <label>Server address <input id="url" type="url" placeholder="https://music.example.com" required autocomplete="url"></label>
+        <div class="pair">
+          <label>Username <input id="user" required autocomplete="username"></label>
+          <label>Password <input id="password" type="password" required autocomplete="current-password"></label>
+        </div>
+        <p id="mixed" class="warn" hidden>This page is served over HTTPS, so the browser blocks requests to an <code>http://</code> server. Use your server's HTTPS address (reverse proxy, Tailscale or Cloudflare Tunnel), or use the music folder option.</p>
+        <p class="hint">The password goes straight from this browser to your server and is not stored. Subsonic servers get a salted token, not the password itself.</p>
+        <button type="submit" id="matchServer">Match songs</button>
+      </form>
+
+      <div id="folderPanel" class="panel" hidden>
+        <label class="pick">
+          <input id="folderInput" type="file" webkitdirectory multiple>
+          <strong>Choose your music folder</strong>
+          <span>Only file and folder names are read, to guess artist, album and title. Nothing is opened or uploaded.</span>
+        </label>
+        <p id="folderInfo" class="hint"></p>
+        <button type="button" id="matchFolder" disabled>Match songs</button>
+      </div>
+
+      <div id="csvPanel" class="panel" hidden>
+        <p>Every selected playlist as one CSV (playlist, title, artist, album, Spotify URI). Most transfer tools and spreadsheets import it.</p>
+        <button type="button" id="downloadCsv">Download CSV</button>
+      </div>
+
+      <div id="progress" class="progress" hidden>
+        <progress id="bar" max="1" value="0"></progress>
+        <p id="progressText" aria-live="polite"></p>
+      </div>
+      <p id="matchError" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="step" id="step3" hidden>
+      <h2><span>3</span> Check and finish</h2>
+      <div class="legend">
+        <span class="sure">Found</span> sure match ·
+        <span class="maybe">Maybe</span> same title, different artist or album ·
+        <span class="missing">Missing</span> not in your library
+      </div>
+      <label class="check"><input id="includeMaybe" type="checkbox"> Include “maybe” matches</label>
+      <div id="results"></div>
+      <div class="actions">
+        <button type="button" id="finish">Create playlists</button>
+        <button type="button" id="downloadMissing" class="secondary">Download missing songs (CSV)</button>
+      </div>
+      <p id="finishStatus" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="faq">
+      <h2>Questions</h2>
+      <details><summary>Why not use the Spotify API like other tools?</summary><p>Since February 2026, new Spotify developer apps are limited to five users and need a Premium owner, which broke most free transfer tools. The data export is available to every account, free or Premium, and keeps working.</p></details>
+      <details><summary>Does my password go anywhere?</summary><p>Only to your own music server, straight from your browser. songlift has no server of its own, stores nothing and has no analytics. Subsonic servers receive a salted token instead of the password.</p></details>
+      <details><summary>Why does my http:// server not work?</summary><p>This page is HTTPS, and browsers block HTTPS pages from calling plain HTTP addresses. Reach your server over HTTPS, or use the music folder option, which needs no server at all.</p></details>
+      <details><summary>How does it decide a song is the same?</summary><p>The export has title, artist and album, but no duration or ISRC. Titles are compared without decorations like “- Remastered 2011” or “(feat. …)”, then the artist and album are checked. Same title by another artist is shown as “maybe” so you decide.</p></details>
+      <details><summary>Will it download the missing songs?</summary><p>No. It gives you a CSV of what your library is missing, so you know what to buy or rip.</p></details>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <p>Made by <a href="https://astralunaproject.github.io/">Overwind</a>. MIT licensed. Not affiliated with Spotify, Navidrome or Jellyfin.</p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
