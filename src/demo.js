@@ -13,7 +13,7 @@ export const DEMO_PLAYLISTS = [
       t("Get Lucky (feat. Pharrell Williams & Nile Rodgers)", "Daft Punk", "Random Access Memories"),
       t("Garota de Ipanema", "João Gilberto", "Getz/Gilberto"),
       t("Hurt", "Johnny Cash", "American IV: The Man Comes Around"),
-      t("Clair de Lune", "Claude Debussy", "Suite bergamasque"),
+      t("Gymnopédie No. 1", "Erik Satie", "Gymnopédies"),
     ],
   },
   {
