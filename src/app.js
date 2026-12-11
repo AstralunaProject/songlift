@@ -56,6 +56,9 @@ let target = "subsonic";
 let source = null;
 /** @type {Matched[]} */
 let matched = [];
+/** The tab the current results were matched for; step 3 acts on it, not on the tab open now. */
+/** @type {Target | null} */
+let matchedTarget = null;
 /** @type {(Source & { size: number }) | null} */
 let folderSource = null;
 
@@ -127,6 +130,7 @@ function selectTarget(next) {
   csvPanel.hidden = next !== "csv";
   urlInput.placeholder = next === "jellyfin" ? "https://jellyfin.example.com" : "https://music.example.com";
   matchError.hidden = true;
+  if (matchedTarget) step3.hidden = next !== matchedTarget;
   checkMixed();
 }
 
@@ -139,6 +143,7 @@ async function runMatch(chosenSource) {
   matchError.hidden = true;
   progress.hidden = false;
   progressText.textContent = "Connecting…";
+  const matchingFor = target;
   try {
     source = chosenSource;
     matched = await matchPlaylists(selected(), chosenSource, (done, total) => {
@@ -147,7 +152,9 @@ async function runMatch(chosenSource) {
       progressText.textContent = `Looking up songs: ${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`;
     });
     progress.hidden = true;
+    matchedTarget = matchingFor;
     renderResults();
+    step3.hidden = target !== matchedTarget;
   } catch (error) {
     progress.hidden = true;
     showError(matchError, error instanceof SourceError || error instanceof Error ? error.message : String(error));
@@ -187,7 +194,7 @@ function renderResults() {
     }),
   );
   const total = matched.reduce((sum, m) => sum + chosenIds(m.results, includeMaybeTracks).length, 0);
-  finish.textContent = target === "folder" ? `Download ${matched.length} M3U8 file${matched.length === 1 ? "" : "s"}` : `Create ${matched.length} playlist${matched.length === 1 ? "" : "s"} (${total} songs)`;
+  finish.textContent = matchedTarget === "folder" ? `Download ${matched.length} M3U8 file${matched.length === 1 ? "" : "s"}` : `Create ${matched.length} playlist${matched.length === 1 ? "" : "s"} (${total} songs)`;
   finish.disabled = total === 0;
   finishStatus.textContent = "";
   step3.hidden = false;
@@ -196,7 +203,7 @@ function renderResults() {
 
 async function finishTransfer() {
   const withMaybe = includeMaybe.checked;
-  if (target === "folder") {
+  if (matchedTarget === "folder") {
     const files = matched.map((m) => ({ name: `${fileName(m.playlist.name)}.m3u8`, text: m3u8(m, withMaybe) }));
     if (files.length === 1) download(files[0].name, new Blob([files[0].text], { type: "audio/x-mpegurl" }));
     else download("songlift-playlists.zip", zipStore(files));
