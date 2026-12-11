@@ -124,7 +124,12 @@ async function load(files) {
 /** @param {Target} next */
 function selectTarget(next) {
   target = next;
-  for (const tab of document.querySelectorAll('[role="tab"]')) tab.setAttribute("aria-selected", String(tab.getAttribute("data-target") === next));
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const chosen = tab.getAttribute("data-target") === next;
+    tab.setAttribute("aria-selected", String(chosen));
+    tab.setAttribute("tabindex", chosen ? "0" : "-1"); // one tab stop; arrows move between tabs
+  }
+  serverForm.setAttribute("aria-labelledby", `tab-${next === "jellyfin" ? "jellyfin" : "subsonic"}`);
   serverForm.hidden = next !== "subsonic" && next !== "jellyfin";
   folderPanel.hidden = next !== "folder";
   csvPanel.hidden = next !== "csv";
@@ -257,8 +262,21 @@ element("demo", HTMLButtonElement).addEventListener("click", async () => {
   updateSummary();
 });
 
-for (const tab of document.querySelectorAll('[role="tab"]')) {
+const tabs = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('[role="tab"]')]);
+for (const tab of tabs) {
   tab.addEventListener("click", () => selectTarget(/** @type {Target} */ (tab.getAttribute("data-target"))));
+  // Tab pattern from WAI-ARIA: arrows, Home and End move the selection along the row
+  tab.addEventListener("keydown", (event) => {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const at = tabs.indexOf(tab);
+    const index =
+      event.key === "Home" ? 0
+      : event.key === "End" ? tabs.length - 1
+      : (at + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[index].focus();
+    tabs[index].click();
+  });
 }
 urlInput.addEventListener("input", checkMixed);
 

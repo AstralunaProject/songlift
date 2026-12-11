@@ -83,14 +83,14 @@
 
     <section class="step" id="step2" hidden>
       <h2><span>2</span> Where should they go?</h2>
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-target="subsonic" aria-selected="true">Navidrome / Subsonic</button>
-        <button type="button" role="tab" data-target="jellyfin" aria-selected="false">Jellyfin</button>
-        <button type="button" role="tab" data-target="folder" aria-selected="false">Music folder (M3U)</button>
-        <button type="button" role="tab" data-target="csv" aria-selected="false">Just a CSV</button>
+      <div class="tabs" role="tablist" aria-label="Destination">
+        <button type="button" role="tab" id="tab-subsonic" data-target="subsonic" aria-controls="serverForm" aria-selected="true">Navidrome / Subsonic</button>
+        <button type="button" role="tab" id="tab-jellyfin" data-target="jellyfin" aria-controls="serverForm" aria-selected="false" tabindex="-1">Jellyfin</button>
+        <button type="button" role="tab" id="tab-folder" data-target="folder" aria-controls="folderPanel" aria-selected="false" tabindex="-1">Music folder (M3U)</button>
+        <button type="button" role="tab" id="tab-csv" data-target="csv" aria-controls="csvPanel" aria-selected="false" tabindex="-1">Just a CSV</button>
       </div>
 
-      <form id="serverForm" class="panel">
+      <form id="serverForm" class="panel" role="tabpanel" aria-labelledby="tab-subsonic">
         <label>Server address <input id="url" type="url" placeholder="https://music.example.com" required autocomplete="url"></label>
         <div class="pair">
           <label>Username <input id="user" required autocomplete="username"></label>
@@ -101,7 +101,7 @@
         <button type="submit" id="matchServer">Match songs</button>
       </form>
 
-      <div id="folderPanel" class="panel" hidden>
+      <div id="folderPanel" class="panel" role="tabpanel" aria-labelledby="tab-folder" hidden>
         <label class="pick">
           <input id="folderInput" type="file" webkitdirectory multiple>
           <strong>Choose your music folder</strong>
@@ -111,7 +111,7 @@
         <button type="button" id="matchFolder" disabled>Match songs</button>
       </div>
 
-      <div id="csvPanel" class="panel" hidden>
+      <div id="csvPanel" class="panel" role="tabpanel" aria-labelledby="tab-csv" hidden>
         <p>Every selected playlist as one CSV (playlist, title, artist, album, Spotify URI). Most transfer tools and spreadsheets import it.</p>
         <button type="button" id="downloadCsv">Download CSV</button>
       </div>
